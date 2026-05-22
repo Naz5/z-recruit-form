@@ -1,0 +1,57 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String                @id @default(uuid())
+  email        String                @unique
+  passwordHash String
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  submissions  CandidateSubmission[]
+}
+
+model CandidateSubmission {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Stage 1 Fields
+  firstName          String
+  lastName           String
+  email              String
+  phone              String
+  street             String?
+  city               String?
+  state              String?
+  zipCode            String?
+  country            String?
+  dateOfBirth        DateTime
+  positionAppliedFor String
+  resumePath         String
+  resumeFilename     String
+  linkedInProfile    String?
+
+  // Stage 2 Fields
+  educationLevel           String
+  yearsOfExperience        Int?
+  skills                   String[] // PostgreSQL string array
+  previousEmployer         String?
+  currentJobTitle          String?
+  noticePeriod             String?
+  expectedSalary           Decimal?  @db.Decimal(12, 2)
+  availabilityForInterview DateTime?
+  preferredLocation        String?
+  coverLetter              String?
+  sourceOfApplication      String
+
+  // Sync Metadata
+  zohoCandidateId String? @unique
+}

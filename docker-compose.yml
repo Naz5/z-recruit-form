@@ -1,0 +1,44 @@
+services:
+  # Containerized PostgreSQL Database Service
+  db:
+    image: postgres:15-alpine
+    container_name: zoho_recruit_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: zoho_recruit_form
+    ports:
+      - "5433:5432" # Exposed to host on port 5433 to avoid conflicts with local host PostgreSQL services
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # Use pg_isready to make sure container is fully up and accepting connections
+      test: ["CMD-SHELL", "pg_isready -U postgres -d zoho_recruit_form"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Containerized Express & Prisma Backend Application Service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: zoho_recruit_backend
+    restart: always
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./backend/.env # Loads local settings automatically
+    environment:
+      # Dynamically overrides database host to point to our containerized database service "db"
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/zoho_recruit_form?schema=public
+    volumes:
+      - ./backend:/usr/src/app # Mount local files to trigger live backend reload (tsx watch)
+      - /usr/src/app/node_modules # Do not overwrite container's node_modules with local node_modules
+    depends_on:
+      db:
+        condition: service_healthy # Wait for database healthcheck to pass before starting
+
+volumes:
+  postgres_data:
